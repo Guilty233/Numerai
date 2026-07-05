@@ -2,7 +2,8 @@
 
 This script executes the entire pipeline sequentially: downloads data, configures
 features, loads datasets memory-efficiently, trains an XGBoost model, runs
-inference on live data, and writes the submission file.
+inference on live data, writes the submission file, serializes the prediction
+pipeline, and verifies the serialized pipeline for Model Upload.
 """
 
 import gc
@@ -14,6 +15,7 @@ from src.config import (
     ERA_COL,
     FEATURES_JSON_PATH,
     LIVE_PARQUET_PATH,
+    MODEL_PICKLE_PATH,
     SUBMISSION_CSV_PATH,
     TARGET_COL,
     TRAIN_PARQUET_PATH,
@@ -25,7 +27,12 @@ from src.data import (
     load_features_config,
     load_parquet_data,
 )
-from src.inference import generate_predictions, generate_submission
+from src.inference import (
+    generate_predictions,
+    generate_submission,
+    serialize_prediction_pipeline,
+    verify_serialized_pipeline,
+)
 from src.model import initialize_model, train_model
 
 # Configure logging
@@ -49,6 +56,8 @@ def run_pipeline() -> None:
         6. Load live parquet memory-efficiently.
         7. Generate live predictions using the model.
         8. Save formatted submission file.
+        9. Serialize the prediction function using cloudpickle for Model Upload.
+        10. Verify the serialized model file works correctly.
     """
     logger.info("==================================================")
     logger.info("Starting Numerai Machine Learning Pipeline")
@@ -99,6 +108,14 @@ def run_pipeline() -> None:
     logger.info("--- Saving Submission CSV ---")
     generate_submission(predictions, SUBMISSION_CSV_PATH)
 
+    # Step 9: Serialize prediction pipeline for Model Upload
+    logger.info("--- Serializing Prediction Pipeline ---")
+    serialize_prediction_pipeline(model, features, MODEL_PICKLE_PATH)
+
+    # Step 10: Verify the serialized pipeline functions correctly
+    logger.info("--- Verifying Serialized Prediction Pipeline ---")
+    verify_serialized_pipeline(MODEL_PICKLE_PATH, live_df, features)
+
     # Final Clean Up
     logger.info("--- Freeing Remaining Memory ---")
     del live_df
@@ -108,6 +125,7 @@ def run_pipeline() -> None:
     logger.info("==================================================")
     logger.info("Pipeline executed successfully!")
     logger.info(f"Final submission written to: {SUBMISSION_CSV_PATH}")
+    logger.info(f"Model pickle serialized and verified at: {MODEL_PICKLE_PATH}")
     logger.info("==================================================")
 
 

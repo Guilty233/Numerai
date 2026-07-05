@@ -28,6 +28,7 @@ TRAIN_PARQUET_PATH: Path = _get_data_path("train.parquet")
 VAL_PARQUET_PATH: Path = _get_data_path("validation.parquet")
 LIVE_PARQUET_PATH: Path = _get_data_path("live.parquet")
 SUBMISSION_CSV_PATH: Path = BASE_DIR / "submission.csv"
+MODEL_PICKLE_PATH: Path = BASE_DIR / "hello_numerai.pkl"
 
 # Global Constants
 VERSION: str = "v5.2"
